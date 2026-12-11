@@ -1,5 +1,5 @@
-const CACHE = 'wa-direct-v1';
-const ASSETS = ['./', './index.html', './manifest.json'];
+const CACHE = 'wa-direct-v2';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -15,8 +15,18 @@ self.addEventListener('activate', e => {
   );
 });
 
+// Network first, so a new release shows up straight away.
+// The saved copy is only used when there is no internet.
 self.addEventListener('fetch', e => {
+  const sameSite = new URL(e.request.url).origin === self.location.origin;
+  if (e.request.method !== 'GET' || !sameSite) return;
   e.respondWith(
-    caches.match(e.request).then(r => r || fetch(e.request))
+    fetch(e.request).then(res => {
+      if (res.ok) {
+        const copy = res.clone();
+        e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)));
+      }
+      return res;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || Response.error()))
   );
 });

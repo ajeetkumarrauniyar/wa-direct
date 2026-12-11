@@ -20,7 +20,7 @@ Ya phir browser mein `wa.me/91XXXXXXXXXX` manually type karo — har baar.
 
 ## ✅ Solution — WA Direct
 
-Number daalo → Enter dabao → **WhatsApp seedha khul jata hai.**
+Number aur customer ka naam daalo → **WhatsApp ready message ke saath khul jata hai.** Bas Send dabao.
 
 Bas. Itna simple.
 
@@ -28,9 +28,12 @@ Bas. Itna simple.
 
 ## ✨ Features
 
+- 👤 **Customer name + message template** — naam apne aap message mein lag jata hai; naam khali ho to sirf chat khulti hai
+- ✏️ **Editable message** — app mein **Edit** dabao, `{name}` ki jagah customer ka naam aata hai
+- 📋 **Number kisi bhi format mein** — `+91 98765-43210`, `098765 43210`, ya Paste button
 - 📱 **Mobile-first** — numeric keypad automatically open hota hai
 - 🌍 **Country code selector** — India, UAE, UK, US + 15 more
-- 🕐 **Recent numbers** — last 8 numbers saved, ek click se reopen
+- 🕐 **Recent customers** — last 8 naam aur numbers saved (sirf aapke device pe), ek click se reopen
 - ⚡ **Instant open** — wa.me link auto-generate + WhatsApp direct launch
 - 💾 **Zero install** — ek HTML file, koi dependency nahi
 - 🏠 **Home screen add** — app jaisa feel, browser mein kuch type nahi karna
@@ -78,12 +81,9 @@ wa-direct/
 ## 🔧 Customize Karo
 
 1. `index.html` download karo
-2. Default country code change karna ho — line dhundo:
-   ```html
-   <option value="91">+91</option>
-   ```
-   Apna country code pehle rakho
-3. GitHub pe upload → Pages enable → live!
+2. Default message change karna ho to `DEFAULT_TEMPLATE` edit karo (`{name}` rehne do)
+3. Default country change karni ho to `COUNTRIES` list mein apni country sabse upar rakho
+4. GitHub pe upload → Pages enable → live!
 
 ---
 

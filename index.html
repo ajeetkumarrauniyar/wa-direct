@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#25d366" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -31,22 +31,20 @@
       --green-dark: #128c7e;
       --green-glow: rgba(37,211,102,0.18);
       --text: #e8f4f0;
-      --muted: #5a8070;
+      --muted: #8fb3a5;
+      --warn: #ffc36b;
       --accent: #00ffa3;
     }
 
     html, body {
-      height: 100%;
       background: var(--bg);
       color: var(--text);
       font-family: 'Syne', sans-serif;
-      overflow: hidden;
     }
 
     body {
       display: flex;
-      align-items: center;
-      justify-content: center;
+      min-height: 100vh;
       min-height: 100dvh;
       padding: 20px;
     }
@@ -66,7 +64,8 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 400px;
+      max-width: 420px;
+      margin: auto;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 24px;
@@ -178,21 +177,31 @@
       box-shadow: 0 0 0 3px var(--green-glow);
     }
 
-    .country-select {
-      background: transparent;
-      border: none;
+    /* The real <select> sits invisibly on top of a short "flag +code" label */
+    .country-picker {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px 0 14px;
+      min-height: 58px;
       color: var(--accent);
       font-family: 'DM Mono', monospace;
-      font-size: 15px;
+      font-size: 17px;
       font-weight: 500;
-      padding: 14px 4px 14px 14px;
-      cursor: pointer;
-      outline: none;
-      appearance: none;
-      -webkit-appearance: none;
-      min-width: 52px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-
+    .country-picker .caret { font-size: 10px; color: var(--muted); }
+    .country-select {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      font-size: 16px;
+      cursor: pointer;
+    }
     .country-select option { background: #0d1f35; color: var(--text); }
 
     .divider {
@@ -208,9 +217,9 @@
       border: none;
       color: var(--text);
       font-family: 'DM Mono', monospace;
-      font-size: 20px;
+      font-size: 21px;
       font-weight: 500;
-      padding: 14px;
+      padding: 14px 10px 14px 12px;
       outline: none;
       letter-spacing: 1px;
       width: 100%;
@@ -221,15 +230,44 @@
     .phone-input::-webkit-outer-spin-button,
     .phone-input::-webkit-inner-spin-button { -webkit-appearance: none; }
 
+    .name-input { font-family: 'Syne', sans-serif; font-size: 18px; letter-spacing: 0; padding-left: 14px; min-height: 58px; }
+
+    .paste-btn {
+      align-self: center;
+      margin-right: 8px;
+      min-height: 42px;
+      padding: 0 14px;
+      background: rgba(37,211,102,0.12);
+      color: var(--green);
+      border: 1px solid rgba(37,211,102,0.3);
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .paste-btn[hidden] { display: none; }
+
+    .number-status {
+      min-height: 18px;
+      margin: -8px 2px 16px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .number-status.ok { color: var(--green); }
+    .number-status.bad { color: var(--warn); }
+
     .clear-btn {
       background: transparent;
       border: none;
       color: var(--muted);
-      padding: 0 14px;
+      min-width: 48px;
       cursor: pointer;
       font-size: 18px;
       display: none;
       align-items: center;
+      justify-content: center;
       transition: color 0.2s;
     }
     .clear-btn:hover { color: var(--text); }
@@ -260,6 +298,63 @@
     .send-btn:active { transform: scale(0.97); background: var(--green-dark); }
     .send-btn svg { width: 20px; height: 20px; fill: currentColor; flex-shrink: 0; }
 
+    /* Message template */
+    .message-section { margin-top: 24px; }
+    .text-btn {
+      background: none;
+      border: none;
+      color: var(--green);
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 8px 0 8px 12px;
+    }
+    .bubble {
+      background: #0b3d33;
+      border-radius: 4px 14px 14px 14px;
+      padding: 12px 14px;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .bubble.off { opacity: 0.5; }
+    .hint { font-size: 13px; line-height: 1.4; color: var(--muted); margin-top: 8px; }
+    .hint.bad { color: var(--warn); }
+    .template-input {
+      display: block;
+      width: 100%;
+      min-height: 150px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.45;
+      resize: vertical;
+      outline: none;
+    }
+    .template-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-glow); }
+    .editor-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .editor-actions button {
+      flex: 1;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .editor-actions .primary { background: var(--green); border-color: var(--green); color: #07111f; }
+    button:focus-visible, .history-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     .history-section { margin-top: 24px; }
 
     .history-header {
@@ -270,14 +365,14 @@
     }
 
     .clear-history {
-      font-size: 10px;
+      font-size: 12px;
       color: var(--muted);
       background: none;
       border: none;
       cursor: pointer;
       font-family: 'DM Mono', monospace;
       text-decoration: underline;
-      padding: 0;
+      padding: 8px 0 8px 12px;
     }
     .clear-history:hover { color: #e05252; }
 
@@ -285,7 +380,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 180px;
+      max-height: 260px;
       overflow-y: auto;
     }
 
@@ -296,10 +391,15 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 10px 12px;
+      width: 100%;
+      min-height: 52px;
+      padding: 8px 12px;
+      text-align: left;
+      color: var(--text);
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 10px;
+      flex-shrink: 0;
       cursor: pointer;
       transition: border-color 0.2s, background 0.2s;
       -webkit-tap-highlight-color: transparent;
@@ -310,7 +410,10 @@
       background: rgba(37,211,102,0.05);
     }
 
-    .history-item .num { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--text); flex: 1; }
+    .history-item .who { flex: 1; min-width: 0; }
+    .history-item .name { display: block; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-item .num { display: block; font-family: 'DM Mono', monospace; font-size: 14px; }
+    .history-item .name + .num { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .history-item .open-icon { color: var(--green); font-size: 14px; opacity: 0.7; }
 
     .empty-state {
@@ -346,6 +449,14 @@
       100% { box-shadow: 0 0 0 0 rgba(37,211,102,0); }
     }
     .send-btn.pulsing { animation: pulse 0.5s ease-out; }
+
+    /* Phones: tighter card, pinned to the top so the fields stay above the keyboard */
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      .card { margin: 0 auto auto; padding: 20px 18px 24px; border-radius: 20px; }
+      .logo-row { margin-bottom: 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
   </style>
 </head>
 <body>
@@ -367,48 +478,68 @@
     <button id="installBtn">Install</button>
   </div>
 
-  <div class="label">Mobile Number</div>
-
+  <label class="label" for="phoneInput" style="display:block">Mobile Number</label>
   <div class="input-row">
-    <select class="country-select" id="countryCode" aria-label="Country code">
-      <option value="91">+91</option>
-      <option value="1">+1</option>
-      <option value="44">+44</option>
-      <option value="61">+61</option>
-      <option value="971">+971</option>
-      <option value="65">+65</option>
-      <option value="60">+60</option>
-      <option value="92">+92</option>
-      <option value="880">+880</option>
-      <option value="94">+94</option>
-      <option value="977">+977</option>
-      <option value="234">+234</option>
-      <option value="27">+27</option>
-      <option value="49">+49</option>
-      <option value="33">+33</option>
-      <option value="81">+81</option>
-      <option value="86">+86</option>
-      <option value="55">+55</option>
-      <option value="52">+52</option>
-    </select>
+    <div class="country-picker">
+      <span id="countryLabel" aria-hidden="true"></span><span class="caret" aria-hidden="true">▼</span>
+      <select class="country-select" id="countryCode" aria-label="Country code"></select>
+    </div>
     <div class="divider"></div>
     <input
       class="phone-input"
       id="phoneInput"
       type="tel"
-      inputmode="numeric"
-      pattern="[0-9]*"
-      placeholder="Enter number"
+      inputmode="tel"
+      enterkeyhint="next"
+      placeholder="Number"
       autocomplete="off"
-      maxlength="15"
+      aria-describedby="numberStatus"
     />
-    <button class="clear-btn" id="clearBtn" aria-label="Clear">✕</button>
+    <button class="paste-btn" id="pasteBtn" type="button">Paste</button>
+    <button class="clear-btn" id="clearBtn" type="button" aria-label="Clear number">✕</button>
+  </div>
+  <div class="number-status" id="numberStatus"></div>
+
+  <label class="label" for="nameInput" style="display:block">Customer Name</label>
+  <div class="input-row">
+    <input
+      class="phone-input name-input"
+      id="nameInput"
+      type="text"
+      enterkeyhint="go"
+      placeholder="Enter name"
+      autocomplete="off"
+      autocapitalize="words"
+      spellcheck="false"
+      maxlength="60"
+    />
+    <button class="clear-btn" id="clearNameBtn" type="button" aria-label="Clear name">✕</button>
   </div>
 
   <button class="send-btn" id="sendBtn">
     <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
     Open in WhatsApp
   </button>
+
+  <div class="message-section">
+    <div class="history-header">
+      <div class="label" style="margin-bottom:0">Message</div>
+      <button class="text-btn" id="editTemplateBtn" type="button">Edit</button>
+    </div>
+    <div id="templateView">
+      <div class="bubble" id="messagePreview"></div>
+      <div class="hint" id="messageHint"></div>
+    </div>
+    <div id="templateEditor" hidden>
+      <textarea class="template-input" id="templateInput" aria-label="Message template"></textarea>
+      <div class="hint" id="templateHint"></div>
+      <div class="editor-actions">
+        <button type="button" id="resetTemplateBtn">Default</button>
+        <button type="button" id="cancelTemplateBtn">Cancel</button>
+        <button type="button" id="saveTemplateBtn" class="primary">Save</button>
+      </div>
+    </div>
+  </div>
 
   <div class="history-section" id="historySection" style="display:none">
     <div class="history-header">
@@ -424,7 +555,7 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
   // ── PWA Install Prompt ──────────────────────────────────────
@@ -461,103 +592,335 @@
       .catch(err => console.log('SW registration skipped:', err));
   }
 
-  // ── Core App Logic ──────────────────────────────────────────
-  const phoneInput = document.getElementById('phoneInput');
-  const countryCode = document.getElementById('countryCode');
-  const sendBtn = document.getElementById('sendBtn');
-  const clearBtn = document.getElementById('clearBtn');
-  const historySection = document.getElementById('historySection');
-  const emptyHistory = document.getElementById('emptyHistory');
-  const historyList = document.getElementById('historyList');
-  const clearHistoryBtn = document.getElementById('clearHistoryBtn');
-  const toast = document.getElementById('toast');
+  // ── Settings you may want to change ─────────────────────────
+  // {name} is replaced with the customer name typed in the form.
+  const DEFAULT_TEMPLATE =
+`Hello {name},
+
+Thank you for connecting with us. Please let us know how we can help you.`;
+
+  // code, flag, name, shortest and longest number length (without country code)
+  const COUNTRIES = [
+    ['91',  '🇮🇳', 'India', 10, 10],
+    ['1',   '🇺🇸', 'USA / Canada', 10, 10],
+    ['44',  '🇬🇧', 'UK', 9, 10],
+    ['61',  '🇦🇺', 'Australia', 9, 9],
+    ['971', '🇦🇪', 'UAE', 8, 9],
+    ['65',  '🇸🇬', 'Singapore', 8, 8],
+    ['60',  '🇲🇾', 'Malaysia', 8, 10],
+    ['92',  '🇵🇰', 'Pakistan', 9, 10],
+    ['880', '🇧🇩', 'Bangladesh', 8, 10],
+    ['94',  '🇱🇰', 'Sri Lanka', 9, 9],
+    ['977', '🇳🇵', 'Nepal', 8, 10],
+    ['234', '🇳🇬', 'Nigeria', 8, 10],
+    ['27',  '🇿🇦', 'South Africa', 9, 9],
+    ['49',  '🇩🇪', 'Germany', 7, 11],
+    ['33',  '🇫🇷', 'France', 9, 9],
+    ['81',  '🇯🇵', 'Japan', 9, 10],
+    ['86',  '🇨🇳', 'China', 10, 11],
+    ['55',  '🇧🇷', 'Brazil', 10, 11],
+    ['52',  '🇲🇽', 'Mexico', 10, 10],
+    ['',    '🌐', 'Other (type country code + number)', 8, 15],
+  ].map(([code, flag, name, min, max]) => ({ code, flag, name, min, max }));
 
   const MAX_HISTORY = 8;
-  const STORAGE_KEY = 'wa_direct_history';
+  const OLD_HISTORY_KEY = 'wa_direct_history';   // version 1: numbers only
+  const HISTORY_KEY = 'wa_direct_history_v2';    // version 2: { num, name }
+  const TEMPLATE_KEY = 'wa_direct_template';
 
+  const $ = id => document.getElementById(id);
+  const phoneInput = $('phoneInput');
+  const nameInput = $('nameInput');
+  const countryCode = $('countryCode');
+  const sendBtn = $('sendBtn');
+  const pasteBtn = $('pasteBtn');
+  const clearBtn = $('clearBtn');
+  const clearNameBtn = $('clearNameBtn');
+  const numberStatus = $('numberStatus');
+  const historySection = $('historySection');
+  const emptyHistory = $('emptyHistory');
+  const historyList = $('historyList');
+  const toast = $('toast');
+
+  function load(key) { try { return localStorage.getItem(key); } catch { return null; } }
+  function store(key, value) {
+    try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value); return true; }
+    catch { return false; }
+  }
+
+  // ── Phone number ────────────────────────────────────────────
+  let chosenCode = COUNTRIES[0].code;   // the country picked by hand; a pasted number only changes it once
+  const countryOf = code => COUNTRIES.find(c => c.code === code);
+  const countryByPrefix = digits => COUNTRIES.find(c => c.code && digits.startsWith(c.code));
+
+  // Accepts 98765 43210, 098765…, 91 98765…, +91-98765…, 0091… and works out
+  // the country code and the local number.
+  function parseNumber(raw, selectedCode) {
+    const text = raw.trim();
+    let digits = text.replace(/\D/g, '');
+    let code = selectedCode;
+
+    if (/^(\+|00)/.test(text)) {
+      if (!text.startsWith('+')) digits = digits.slice(2);
+      const match = countryByPrefix(digits);
+      code = match ? match.code : '';
+      if (match) digits = digits.slice(code.length).replace(/^0+/, '');
+    } else if (code) {
+      digits = digits.replace(/^0+/, '');
+      // Drop a typed country code only when the number is too long without
+      // doing so: 9123456789 is a complete Indian number, 919123456789 is not.
+      const c = countryOf(code);
+      const rest = digits.length - code.length;
+      if (digits.startsWith(code) && digits.length > c.max && rest >= c.min && rest <= c.max) {
+        digits = digits.slice(code.length);
+      }
+    }
+
+    const { min, max } = countryOf(code);
+    return { code, local: digits, full: code + digits, min, max, valid: digits.length >= min && digits.length <= max };
+  }
+
+  function formatFull(full) {
+    const c = countryByPrefix(full);
+    if (!c) return '+' + full;
+    const local = full.slice(c.code.length);
+    const split = c.code === '91' ? /^(\d{5})(\d+)$/ : /^(\d{3})(\d{3})(\d+)$/;
+    const parts = local.match(split);
+    return `+${c.code} ${parts ? parts.slice(1).join(' ') : local}`;
+  }
+
+  // Finds a phone number inside any copied text
+  function extractNumber(text) {
+    const clean = text.replace(/[​-‏‪-‮⁠-⁩]/g, '');
+    const found = clean.match(/\+?[ (]*\d[\d \t ().\-‐-―]*\d/g) || [];
+    return found.map(s => s.trim()).find(s => s.replace(/\D/g, '').length >= 7) || null;
+  }
+
+  function renderNumber() {
+    const c = countryOf(countryCode.value);
+    $('countryLabel').textContent = c.code ? `${c.flag} +${c.code}` : `${c.flag} Other`;
+
+    const hasText = phoneInput.value.length > 0;
+    clearBtn.classList.toggle('visible', hasText);
+    pasteBtn.hidden = hasText || !(navigator.clipboard && navigator.clipboard.readText);
+
+    const n = parseNumber(phoneInput.value, countryCode.value);
+    const need = n.min === n.max ? n.min : `${n.min}–${n.max}`;
+    numberStatus.className = 'number-status';
+    if (!hasText) {
+      numberStatus.textContent = 'Type or paste in any format';
+    } else if (n.valid) {
+      numberStatus.textContent = '✓ ' + formatFull(n.full);
+      numberStatus.classList.add('ok');
+    } else if (n.local.length > n.max) {
+      numberStatus.textContent = `Too long: ${n.local.length} digits, need ${need}`;
+      numberStatus.classList.add('bad');
+    } else {
+      numberStatus.textContent = `${n.local.length} of ${need} digits`;
+    }
+    return n;
+  }
+
+  // Rewrites the field as a plain local number and selects the matching country
+  function tidyNumber() {
+    const n = parseNumber(phoneInput.value, countryCode.value);
+    if (n.valid) {
+      countryCode.value = n.code;
+      phoneInput.value = n.local;
+    }
+    return renderNumber();
+  }
+
+  function useCopiedText(text) {
+    const number = extractNumber(text);
+    if (!number) return false;
+    phoneInput.value = number.replace(/[^\d+]/g, '');
+    if (tidyNumber().valid) nameInput.focus(); else phoneInput.focus();
+    return true;
+  }
+
+  // ── Message template ────────────────────────────────────────
+  const NAME_TAG = /\{\s*name\s*\}/gi;
+  const hasNameTag = text => text.search(NAME_TAG) !== -1;
+  const getTemplate = () => load(TEMPLATE_KEY) || DEFAULT_TEMPLATE;
+  const cleanName = raw => raw.trim().replace(/\s+/g, ' ');
+  // No name means no message: the chat just opens, as in version 1
+  const buildMessage = name => name ? getTemplate().replace(NAME_TAG, () => name) : '';
+
+  function renderMessage() {
+    const name = cleanName(nameInput.value);
+    clearNameBtn.classList.toggle('visible', nameInput.value.length > 0);
+    $('messagePreview').textContent = buildMessage(name) || getTemplate();
+    $('messagePreview').classList.toggle('off', !name);
+    $('messageHint').textContent = name
+      ? 'This will be ready in WhatsApp. You only tap Send.'
+      : 'Add a name to use this message. Without a name, the chat opens empty.';
+  }
+
+  function renderTemplateHint() {
+    const ok = hasNameTag($('templateInput').value);
+    $('templateHint').textContent = ok
+      ? '{name} will be replaced with the customer name.'
+      : 'Write {name} where the customer name should appear.';
+    $('templateHint').classList.toggle('bad', !ok);
+    $('saveTemplateBtn').disabled = !ok;
+    $('saveTemplateBtn').style.opacity = ok ? '' : '0.4';
+  }
+
+  function toggleEditor(open) {
+    $('templateEditor').hidden = !open;
+    $('templateView').hidden = open;
+    $('editTemplateBtn').hidden = open;
+    if (open) {
+      $('templateInput').value = getTemplate();
+      renderTemplateHint();
+      $('templateInput').focus();
+    } else {
+      renderMessage();
+    }
+  }
+
+  // ── Recent customers ────────────────────────────────────────
   function getHistory() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
-    catch { return []; }
+    const parse = key => { try { return JSON.parse(load(key)); } catch { return null; } };
+    const current = parse(HISTORY_KEY);
+    if (Array.isArray(current)) return current;
+    const old = parse(OLD_HISTORY_KEY);
+    return Array.isArray(old) ? old.map(num => ({ num: String(num), name: '' })) : [];
   }
 
-  function saveHistory(h) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(h)); } catch {}
-  }
-
-  function addToHistory(fullNum) {
-    let h = getHistory().filter(x => x !== fullNum);
-    h.unshift(fullNum);
-    if (h.length > MAX_HISTORY) h = h.slice(0, MAX_HISTORY);
-    saveHistory(h);
+  function addToHistory(num, name) {
+    const all = getHistory();
+    const previous = all.find(x => x.num === num);
+    const entry = { num, name: name || (previous ? previous.name : '') };
+    store(HISTORY_KEY, JSON.stringify([entry, ...all.filter(x => x.num !== num)].slice(0, MAX_HISTORY)));
     renderHistory();
   }
 
-  function formatDisplay(fullNum) {
-    const code = fullNum.startsWith('91') && fullNum.length === 12 ? '91' :
-                 fullNum.startsWith('1')  && fullNum.length === 11 ? '1'  : '';
-    if (code) {
-      const local = fullNum.slice(code.length);
-      return `+${code} ${local.slice(0,5)} ${local.slice(5)}`.trim();
-    }
-    return '+' + fullNum;
-  }
-
   function renderHistory() {
-    const h = getHistory();
-    if (h.length === 0) {
-      historySection.style.display = 'none';
-      emptyHistory.style.display = 'block';
-    } else {
-      historySection.style.display = 'block';
-      emptyHistory.style.display = 'none';
-      historyList.innerHTML = '';
-      h.forEach(num => {
-        const item = document.createElement('div');
-        item.className = 'history-item';
-        item.innerHTML = `<span class="num">${formatDisplay(num)}</span><span class="open-icon">↗</span>`;
-        item.addEventListener('click', () => openWhatsApp(num));
-        historyList.appendChild(item);
-      });
-    }
+    const all = getHistory();
+    historySection.style.display = all.length ? 'block' : 'none';
+    emptyHistory.style.display = all.length ? 'none' : 'block';
+    historyList.replaceChildren(...all.map(({ num, name }) => {
+      const span = (cls, text) => {
+        const el = document.createElement('span');
+        el.className = cls;
+        el.textContent = text;   // textContent, so a name can never run as HTML
+        return el;
+      };
+      const who = span('who', '');
+      if (name) who.append(span('name', name));
+      who.append(span('num', formatFull(num)));
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'history-item';
+      item.append(who, span('open-icon', '↗'));
+      item.addEventListener('click', () => openWhatsApp(num, name));
+      return item;
+    }));
   }
 
+  // ── Open WhatsApp ───────────────────────────────────────────
+  let toastTimer;
   function showToast(msg) {
     toast.textContent = msg;
     toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 2000);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
   }
 
-  function openWhatsApp(fullNum) {
-    if (!fullNum || fullNum.length < 7) { showToast('Please enter a valid number!'); return; }
-    addToHistory(fullNum);
-    window.open(`https://api.whatsapp.com/send?phone=${fullNum}`, '_blank');
+  function openWhatsApp(num, name) {
+    const message = buildMessage(name);
+    const text = message ? `&text=${encodeURIComponent(message)}` : '';
+    window.open(`https://api.whatsapp.com/send?phone=${num}${text}`, '_blank');
+    addToHistory(num, name);
     sendBtn.classList.add('pulsing');
     setTimeout(() => sendBtn.classList.remove('pulsing'), 600);
   }
 
   function handleSend() {
-    const raw = phoneInput.value.replace(/\D/g, '');
-    if (!raw) { showToast('Enter a phone number first!'); phoneInput.focus(); return; }
-    const code = countryCode.value;
-    const fullNum = raw.startsWith(code) ? raw : code + raw;
-    openWhatsApp(fullNum);
+    if (!phoneInput.value) { showToast('Enter a phone number first!'); phoneInput.focus(); return; }
+    const n = tidyNumber();
+    if (!n.valid) {
+      numberStatus.classList.add('bad');
+      showToast('Please check the number');
+      phoneInput.focus();
+      return;
+    }
+    openWhatsApp(n.full, cleanName(nameInput.value));
+    // Start fresh, so one customer's name or country is never used for the next number
+    countryCode.value = chosenCode;
+    phoneInput.value = '';
+    nameInput.value = '';
+    renderNumber();
+    renderMessage();
   }
 
-  phoneInput.addEventListener('input', () => {
-    phoneInput.value = phoneInput.value.replace(/\D/g, '');
-    clearBtn.classList.toggle('visible', phoneInput.value.length > 0);
+  // ── Events ──────────────────────────────────────────────────
+  phoneInput.addEventListener('input', e => {
+    phoneInput.value = phoneInput.value.replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '');
+    const typedOneKey = e.inputType === 'insertText' && e.data && e.data.length === 1;
+    const deleting = (e.inputType || '').startsWith('delete');
+    if (!typedOneKey && !deleting) {   // keyboard suggestion or autofill: the whole number at once
+      if (tidyNumber().valid && document.activeElement === phoneInput) nameInput.focus();
+      return;
+    }
+    const n = renderNumber();
+    // Number complete: move on to the name, unless it may start with the country code
+    if (typedOneKey && n.valid && n.min === n.max && !n.local.startsWith(n.code)) {
+      tidyNumber();
+      nameInput.focus();
+    }
+  });
+  phoneInput.addEventListener('paste', e => {
+    if (useCopiedText(e.clipboardData.getData('text'))) e.preventDefault();
+  });
+  phoneInput.addEventListener('change', tidyNumber);
+  phoneInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); nameInput.focus(); }
+  });
+  countryCode.addEventListener('change', () => { chosenCode = countryCode.value; tidyNumber(); phoneInput.focus(); });
+  clearBtn.addEventListener('click', () => { phoneInput.value = ''; countryCode.value = chosenCode; renderNumber(); phoneInput.focus(); });
+  pasteBtn.addEventListener('click', async () => {
+    try {
+      if (!useCopiedText(await navigator.clipboard.readText())) showToast('No number found in copied text');
+    } catch {
+      showToast('Long-press the box to paste');
+      phoneInput.focus();
+    }
   });
 
-  clearBtn.addEventListener('click', () => {
-    phoneInput.value = '';
-    clearBtn.classList.remove('visible');
-    phoneInput.focus();
+  nameInput.addEventListener('input', renderMessage);
+  nameInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); handleSend(); }
   });
-
-  phoneInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSend(); });
+  clearNameBtn.addEventListener('click', () => { nameInput.value = ''; renderMessage(); nameInput.focus(); });
   sendBtn.addEventListener('click', handleSend);
-  clearHistoryBtn.addEventListener('click', () => { saveHistory([]); renderHistory(); });
 
+  $('editTemplateBtn').addEventListener('click', () => toggleEditor(true));
+  $('cancelTemplateBtn').addEventListener('click', () => toggleEditor(false));
+  $('templateInput').addEventListener('input', renderTemplateHint);
+  $('resetTemplateBtn').addEventListener('click', () => {
+    $('templateInput').value = DEFAULT_TEMPLATE;
+    renderTemplateHint();
+  });
+  $('saveTemplateBtn').addEventListener('click', () => {
+    const text = $('templateInput').value.trim();
+    const saved = store(TEMPLATE_KEY, text === DEFAULT_TEMPLATE ? null : text);
+    toggleEditor(false);
+    showToast(saved ? 'Message saved' : 'Could not save on this device');
+  });
+
+  $('clearHistoryBtn').addEventListener('click', () => {
+    store(OLD_HISTORY_KEY, null);
+    store(HISTORY_KEY, '[]');
+    renderHistory();
+  });
+
+  countryCode.replaceChildren(...COUNTRIES.map(c =>
+    new Option(`${c.flag} ${c.name}${c.code ? ` +${c.code}` : ''}`, c.code)));
+  renderNumber();
+  renderMessage();
   renderHistory();
   phoneInput.focus();
 </script>
