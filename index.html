@@ -353,6 +353,10 @@
       cursor: pointer;
     }
     .editor-actions .primary { background: var(--green); border-color: var(--green); color: #07111f; }
+    .sheet-input { min-height: 52px; resize: none; }
+    .sheet-section { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .sheet-section .hint { margin-top: 0; }
+    .hint.ok { color: var(--green); }
     button:focus-visible, .history-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     .history-section { margin-top: 24px; }
@@ -553,6 +557,23 @@
     <div class="label" style="margin-bottom:6px">Recent</div>
     <div class="empty-state">Numbers you open will appear here</div>
   </div>
+
+  <div class="sheet-section">
+    <div class="history-header" style="margin-bottom:0">
+      <div class="label" style="margin-bottom:0">Google Sheet</div>
+      <button class="text-btn" id="editSheetBtn" type="button">Connect</button>
+    </div>
+    <div class="hint" id="sheetStatus" role="status"></div>
+    <div id="sheetEditor" hidden>
+      <input class="template-input sheet-input" id="sheetInput" type="url" inputmode="url" autocomplete="off"
+        autocapitalize="off" spellcheck="false" placeholder="Paste the link ending in /exec" aria-label="Google Sheet web app link" />
+      <div class="editor-actions">
+        <button type="button" id="disconnectSheetBtn">Disconnect</button>
+        <button type="button" id="cancelSheetBtn">Cancel</button>
+        <button type="button" id="saveSheetBtn" class="primary">Save</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -627,6 +648,10 @@ Thank you for connecting with us. Please let us know how we can help you.`;
   const OLD_HISTORY_KEY = 'wa_direct_history';   // version 1: numbers only
   const HISTORY_KEY = 'wa_direct_history_v2';    // version 2: { num, name }
   const TEMPLATE_KEY = 'wa_direct_template';
+  // The sheet link is kept on this device only. Never put it in this file:
+  // the code is public, and everyone's customers would land in one sheet.
+  const SHEET_KEY = 'wa_direct_sheet_url';
+  const OUTBOX_KEY = 'wa_direct_outbox';         // customers not yet saved to the sheet
 
   const $ = id => document.getElementById(id);
   const phoneInput = $('phoneInput');
@@ -815,9 +840,112 @@ Thank you for connecting with us. Please let us know how we can help you.`;
       item.type = 'button';
       item.className = 'history-item';
       item.append(who, span('open-icon', '↗'));
-      item.addEventListener('click', () => openWhatsApp(num, name));
+      item.addEventListener('click', () => openWhatsApp(num, name, false));
       return item;
     }));
+  }
+
+  // ── Google Sheet ────────────────────────────────────────────
+  // Every customer first goes into an outbox on this device and leaves it only
+  // when the sheet confirms, so nothing is lost without internet.
+  const SHEET_URL = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
+  const SHEET_BATCH = 50;
+  let sheetBusy = false;
+  let sheetFailed = false;
+
+  function getOutbox() {
+    try { const list = JSON.parse(load(OUTBOX_KEY)); return Array.isArray(list) ? list : []; }
+    catch { return []; }
+  }
+
+  function renderSheet() {
+    const connected = !!load(SHEET_KEY);
+    const waiting = getOutbox().length;
+    const status = $('sheetStatus');
+    $('editSheetBtn').textContent = connected ? 'Change' : 'Connect';
+    status.className = 'hint';
+    if (!connected) {
+      status.textContent = 'Connect a sheet to save every customer with date and time.';
+    } else if (!waiting) {
+      status.textContent = '✓ Connected. All customers are saved.';
+      status.classList.add('ok');
+    } else if (sheetFailed) {
+      status.textContent = `${waiting} waiting to be saved. Will try again by itself.`;
+      status.classList.add('bad');
+    } else {
+      status.textContent = 'Saving…';
+    }
+  }
+
+  // text/plain avoids a CORS preflight, which Apps Script cannot answer.
+  // keepalive lets the request finish while WhatsApp is opening.
+  async function callSheet(url, body) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 25000);
+    try {
+      const res = await fetch(url, body
+        ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), keepalive: true, signal: ctrl.signal }
+        : { signal: ctrl.signal });
+      return await res.json();
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function flushOutbox() {
+    const url = load(SHEET_KEY);
+    if (!url || sheetBusy) return;
+    sheetBusy = true;
+    sheetFailed = false;
+    renderSheet();
+    let batch;
+    while ((batch = getOutbox().slice(0, SHEET_BATCH)).length) {
+      const reply = await callSheet(url, { contacts: batch });
+      if (!reply || reply.ok !== true) { sheetFailed = true; break; }
+      const done = new Set(batch.map(c => c.id));
+      if (!store(OUTBOX_KEY, JSON.stringify(getOutbox().filter(c => !done.has(c.id))))) break;
+    }
+    sheetBusy = false;
+    renderSheet();
+  }
+
+  function saveToSheet(num, name, typed) {
+    if (!load(SHEET_KEY)) return;
+    const at = Date.now();
+    const id = `${at}-${Math.random().toString(36).slice(2, 8)}`;
+    store(OUTBOX_KEY, JSON.stringify([...getOutbox(), { id, num, name, at, typed }]));
+    flushOutbox();
+  }
+
+  function toggleSheetEditor(open) {
+    $('sheetEditor').hidden = !open;
+    $('sheetStatus').hidden = open;
+    $('editSheetBtn').hidden = open;
+    $('disconnectSheetBtn').hidden = !load(SHEET_KEY);
+    if (open) {
+      $('sheetInput').value = load(SHEET_KEY) || '';
+      $('sheetInput').focus();
+    } else {
+      renderSheet();
+    }
+  }
+
+  async function connectSheet() {
+    const url = $('sheetInput').value.trim();
+    if (!SHEET_URL.test(url)) { showToast('Link must end in /exec'); return; }
+    const btn = $('saveSheetBtn');
+    btn.disabled = true;
+    btn.textContent = 'Checking…';
+    const reply = await callSheet(url);
+    btn.disabled = false;
+    btn.textContent = 'Save';
+    if (!reply || reply.service !== 'wa-direct-sheet') { showToast('Sheet did not answer. Check the link'); return; }
+    if (!store(SHEET_KEY, url)) { showToast('Could not save on this device'); return; }
+    toggleSheetEditor(false);
+    showToast('Google Sheet connected');
+    flushOutbox();
   }
 
   // ── Open WhatsApp ───────────────────────────────────────────
@@ -829,11 +957,12 @@ Thank you for connecting with us. Please let us know how we can help you.`;
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
   }
 
-  function openWhatsApp(num, name) {
+  function openWhatsApp(num, name, typed) {
     const message = buildMessage(name);
     const text = message ? `&text=${encodeURIComponent(message)}` : '';
     window.open(`https://api.whatsapp.com/send?phone=${num}${text}`, '_blank');
     addToHistory(num, name);
+    saveToSheet(num, name, typed);
     sendBtn.classList.add('pulsing');
     setTimeout(() => sendBtn.classList.remove('pulsing'), 600);
   }
@@ -847,7 +976,7 @@ Thank you for connecting with us. Please let us know how we can help you.`;
       phoneInput.focus();
       return;
     }
-    openWhatsApp(n.full, cleanName(nameInput.value));
+    openWhatsApp(n.full, cleanName(nameInput.value), true);
     // Start fresh, so one customer's name or country is never used for the next number
     countryCode.value = chosenCode;
     phoneInput.value = '';
@@ -911,6 +1040,19 @@ Thank you for connecting with us. Please let us know how we can help you.`;
     showToast(saved ? 'Message saved' : 'Could not save on this device');
   });
 
+  $('editSheetBtn').addEventListener('click', () => toggleSheetEditor(true));
+  $('cancelSheetBtn').addEventListener('click', () => toggleSheetEditor(false));
+  $('saveSheetBtn').addEventListener('click', connectSheet);
+  $('sheetInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); connectSheet(); } });
+  $('disconnectSheetBtn').addEventListener('click', () => {
+    store(SHEET_KEY, null);
+    toggleSheetEditor(false);
+    showToast('Google Sheet disconnected');
+  });
+  // Try waiting customers again when the internet or the app comes back
+  window.addEventListener('online', flushOutbox);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) flushOutbox(); });
+
   $('clearHistoryBtn').addEventListener('click', () => {
     store(OLD_HISTORY_KEY, null);
     store(HISTORY_KEY, '[]');
@@ -922,6 +1064,8 @@ Thank you for connecting with us. Please let us know how we can help you.`;
   renderNumber();
   renderMessage();
   renderHistory();
+  renderSheet();
+  flushOutbox();
   phoneInput.focus();
 </script>
 </body>

@@ -30,6 +30,7 @@ Bas. Itna simple.
 
 - 👤 **Customer name + message template** — naam apne aap message mein lag jata hai; naam khali ho to sirf chat khulti hai
 - ✏️ **Editable message** — app mein **Edit** dabao, `{name}` ki jagah customer ka naam aata hai
+- 📊 **Google Sheet mein save** (optional) — har customer ka naam, number, kitni baar aaya (Total Visits) aur har visit ki date-time; setup: [apps-script/README.md](apps-script/README.md)
 - 📋 **Number kisi bhi format mein** — `+91 98765-43210`, `098765 43210`, ya Paste button
 - 📱 **Mobile-first** — numeric keypad automatically open hota hai
 - 🌍 **Country code selector** — India, UAE, UK, US + 15 more
@@ -72,7 +73,8 @@ Live link kholo → bookmark karo → done!
 
 ```
 wa-direct/
-├── index.html   ← Poora tool isi ek file mein
+├── index.html    ← Poora tool isi ek file mein
+├── apps-script/  ← Google Sheet ki script aur setup
 └── README.md
 ```
 
@@ -84,6 +86,16 @@ wa-direct/
 2. Default message change karna ho to `DEFAULT_TEMPLATE` edit karo (`{name}` rehne do)
 3. Default country change karni ho to `COUNTRIES` list mein apni country sabse upar rakho
 4. GitHub pe upload → Pages enable → live!
+
+---
+
+## 📦 Releases
+
+Har version alag se download ho sakta hai: [Releases](https://github.com/ajeetkumarrauniyar/wa-direct/releases)
+
+- **Release 1** — original, sirf number
+- **Release 2** — customer name + message template
+- **Release 3** — Google Sheet mein save
 
 ---
 
